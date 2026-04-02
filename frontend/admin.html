@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Администратор - Студия йоги Ом</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo">Студия йоги Ом - Администратор</div>
+        <div>
+            <a href="index.html">Главная</a>
+            <a href="admin.html">Продажа абонементов</a>
+            <a href="#" id="logoutBtn">Выход</a>
+        </div>
+    </nav>
+    
+    <div class="page-header">
+        <h1>Продажа абонементов</h1>
+        <p>Выберите клиента и тип абонемента</p>
+    </div>
+    
+    <div class="admin-container">
+        <div class="sell-form">
+            <div id="message"></div>
+            <select id="clientSelect">
+                <option value="">Выберите клиента</option>
+            </select>
+            <select id="typeSelect">
+                <option value="single">Разовое занятие</option>
+                <option value="4 classes">4 занятия</option>
+                <option value="8 classes">8 занятий</option>
+                <option value="unlimited">Безлимит (30 дней)</option>
+            </select>
+            <input type="date" id="expiresAt" placeholder="Дата окончания (для безлимита)">
+            <button onclick="sellSubscription()" class="btn">Продать абонемент</button>
+        </div>
+        
+        <div class="clients-list">
+            <h2>Список клиентов</h2>
+            <div id="clients"></div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        let user = JSON.parse(localStorage.getItem('user') || 'null');
+        
+        if (!user || user.role !== 'admin') {
+            window.location.href = 'login.html';
+        }
+        
+        async function loadClients() {
+            const res = await fetch('/api/admin/clients');
+            const clients = await res.json();
+            const select = document.getElementById('clientSelect');
+            const container = document.getElementById('clients');
+            
+            select.innerHTML = '<option value="">Выберите клиента</option>' + 
+                clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            
+            container.innerHTML = clients.map(c => `
+                <div class="client-card">
+                    <strong>${c.name}</strong>
+                    <p>${c.email}</p>
+                    <p>${c.phone || 'нет телефона'}</p>
+                </div>
+            `).join('');
+        }
+        
+        async function sellSubscription() {
+            const userId = document.getElementById('clientSelect').value;
+            const type = document.getElementById('typeSelect').value;
+            const expiresAt = document.getElementById('expiresAt').value;
+            let lessonsLeft = 0;
+            
+            if (type === 'single') lessonsLeft = 1;
+            else if (type === '4 classes') lessonsLeft = 4;
+            else if (type === '8 classes') lessonsLeft = 8;
+            else if (type === 'unlimited') lessonsLeft = 30;
+            
+            if (!userId) {
+                document.getElementById('message').innerHTML = '<div class="error">Выберите клиента</div>';
+                return;
+            }
+            
+            const res = await fetch('/api/admin/sell-subscription', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({user_id: userId, type, lessons_left: lessonsLeft, expires_at: expiresAt})
+            });
+            const data = await res.json();
+            
+            if (data.error) {
+                document.getElementById('message').innerHTML = '<div class="error">' + data.error + '</div>';
+            } else {
+                document.getElementById('message').innerHTML = '<div class="success">' + data.message + '</div>';
+                document.getElementById('clientSelect').value = '';
+                document.getElementById('expiresAt').value = '';
+                loadClients();
+                setTimeout(() => {
+                    document.getElementById('message').innerHTML = '';
+                }, 3000);
+            }
+        }
+        
+        loadClients();
+    </script>
+</body>
+</html>

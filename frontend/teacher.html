@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Преподаватель - Студия йоги Ом</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo">Студия йоги Ом - Преподаватель</div>
+        <div>
+            <a href="index.html">Главная</a>
+            <a href="teacher.html">Мои занятия</a>
+            <a href="#" id="logoutBtn">Выход</a>
+        </div>
+    </nav>
+    
+    <div class="page-header">
+        <h1>Мои занятия</h1>
+        <p id="teacherName"></p>
+    </div>
+    
+    <div class="teacher-container">
+        <div class="my-classes">
+            <div id="myClasses"></div>
+        </div>
+        
+        <div class="class-students" id="classStudents" style="display:none;">
+            <h2>Записанные ученики</h2>
+            <div id="studentsList"></div>
+            <button onclick="closeStudents()" class="btn-small">Закрыть</button>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        let user = JSON.parse(localStorage.getItem('user') || 'null');
+        
+        if (!user || user.role !== 'teacher') {
+            window.location.href = 'login.html';
+        }
+        
+        document.getElementById('teacherName').innerHTML = 'Добро пожаловать, ' + user.name;
+        
+        async function loadMyClasses() {
+            const res = await fetch('/api/teacher/schedule/' + user.id);
+            const classes = await res.json();
+            const container = document.getElementById('myClasses');
+            
+            if (classes.length === 0) {
+                container.innerHTML = '<div class="empty">Нет предстоящих занятий</div>';
+                return;
+            }
+            
+            container.innerHTML = classes.map(c => {
+                const date = new Date(c.date);
+                const formattedDate = date.toLocaleString('ru-RU');
+                
+                return `
+                    <div class="class-card">
+                        <h3>${c.title}</h3>
+                        <p>${formattedDate}</p>
+                        <p>Записано: ${c.booked_seats}/${c.max_seats}</p>
+                        <button onclick="showStudents(${c.id})" class="btn">Список учеников</button>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        async function showStudents(scheduleId) {
+            const res = await fetch('/api/teacher/class/' + scheduleId);
+            const students = await res.json();
+            const container = document.getElementById('studentsList');
+            const section = document.getElementById('classStudents');
+            
+            if (students.length === 0) {
+                container.innerHTML = '<p>Нет записанных учеников</p>';
+            } else {
+                container.innerHTML = students.map(s => `
+                    <div class="student-card">
+                        <strong>${s.name}</strong>
+                        <p>${s.phone || 'Телефон не указан'}</p>
+                        <button onclick="markAttendance(${scheduleId}, ${s.user_id})" class="btn-small">Отметить приход</button>
+                    </div>
+                `).join('');
+            }
+            
+            section.style.display = 'block';
+            section.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        async function markAttendance(scheduleId, userId) {
+            const res = await fetch('/api/teacher/attendance', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({schedule_id: scheduleId, user_id: userId})
+            });
+            const data = await res.json();
+            
+            if (data.error) {
+                alert(data.error);
+            } else {
+                alert('Посещаемость отмечена');
+                showStudents(scheduleId);
+            }
+        }
+        
+        function closeStudents() {
+            document.getElementById('classStudents').style.display = 'none';
+        }
+        
+        loadMyClasses();
+    </script>
+</body>
+</html>

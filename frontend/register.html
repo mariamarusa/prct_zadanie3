@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация - Студия йоги Ом</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo">Студия йоги Ом</div>
+        <div>
+            <a href="index.html">Главная</a>
+            <a href="login.html">Вход</a>
+        </div>
+    </nav>
+    
+    <div class="auth-container">
+        <h2>Регистрация</h2>
+        <div id="message"></div>
+        <form id="registerForm">
+            <input type="text" id="name" placeholder="Полное имя" required>
+            <input type="email" id="email" placeholder="Email" required>
+            <input type="tel" id="phone" placeholder="Телефон">
+            <input type="password" id="password" placeholder="Пароль" required>
+            <button type="submit" class="btn">Зарегистрироваться</button>
+        </form>
+        <p>Уже есть аккаунт? <a href="login.html">Войти</a></p>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const phone = document.getElementById('phone').value;
+            const password = document.getElementById('password').value;
+            
+            const res = await fetch('/api/register', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name, email, phone, password})
+            });
+            const data = await res.json();
+            
+            if (data.error) {
+                document.getElementById('message').innerHTML = '<div class="error">' + data.error + '</div>';
+            } else {
+                document.getElementById('message').innerHTML = '<div class="success">' + data.message + '</div>';
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 2000);
+            }
+        });
+    </script>
+</body>
+</html>

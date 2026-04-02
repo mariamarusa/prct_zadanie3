@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход - Студия йоги Ом</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo">Студия йоги Ом</div>
+        <div>
+            <a href="index.html">Главная</a>
+            <a href="register.html">Регистрация</a>
+        </div>
+    </nav>
+    
+    <div class="auth-container">
+        <h2>Вход</h2>
+        <div id="message"></div>
+        <form id="loginForm">
+            <input type="email" id="email" placeholder="Email" required>
+            <input type="password" id="password" placeholder="Пароль" required>
+            <button type="submit" class="btn">Войти</button>
+        </form>
+        <p>Нет аккаунта? <a href="register.html">Зарегистрироваться</a></p>
+        <hr>
+        <p class="test-accounts">Тестовые аккаунты:</p>
+        <p class="test-accounts">Клиент: client@yoga.com / client123</p>
+        <p class="test-accounts">Преподаватель: teacher@yoga.com / teacher123</p>
+        <p class="test-accounts">Администратор: admin@yoga.com / admin123</p>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({email, password})
+            });
+            const data = await res.json();
+            
+            if (data.error) {
+                document.getElementById('message').innerHTML = '<div class="error">' + data.error + '</div>';
+            } else {
+                localStorage.setItem('user', JSON.stringify(data));
+                
+                if (data.role === 'admin') {
+                    window.location.href = 'admin.html';
+                } else if (data.role === 'teacher') {
+                    window.location.href = 'teacher.html';
+                } else {
+                    window.location.href = 'profile.html';
+                }
+            }
+        });
+    </script>
+</body>
+</html>

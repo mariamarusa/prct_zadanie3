@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профиль - Студия йоги Ом</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo">Студия йоги Ом</div>
+        <div>
+            <a href="index.html">Главная</a>
+            <a href="schedule.html">Расписание</a>
+            <a href="profile.html">Профиль</a>
+            <a href="#" id="logoutBtn">Выход</a>
+        </div>
+    </nav>
+    
+    <div class="page-header">
+        <h1>Мой профиль</h1>
+        <p id="userName"></p>
+    </div>
+    
+    <div class="profile-container">
+        <div class="subscription-card">
+            <h2>Мой абонемент</h2>
+            <div id="subscription"></div>
+        </div>
+        
+        <div class="bookings-card">
+            <h2>Мои записи</h2>
+            <div id="bookings"></div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        let user = JSON.parse(localStorage.getItem('user') || 'null');
+        
+        if (!user || user.role !== 'client') {
+            window.location.href = 'login.html';
+        }
+        
+        document.getElementById('userName').innerHTML = 'Добро пожаловать, ' + user.name;
+        
+        async function loadSubscription() {
+            const res = await fetch('/api/my-subscription/' + user.id);
+            const subs = await res.json();
+            const container = document.getElementById('subscription');
+            
+            if (subs.length === 0) {
+                container.innerHTML = '<p>Нет активного абонемента</p><a href="schedule.html" class="btn-small">Купить абонемент</a>';
+            } else {
+                const sub = subs[0];
+                container.innerHTML = `
+                    <div class="sub-item">
+                        <strong>${sub.type}</strong>
+                        <span>Осталось: ${sub.lessons_left} занятий</span>
+                        ${sub.expires_at ? `<span>Действует до: ${sub.expires_at}</span>` : ''}
+                    </div>
+                `;
+            }
+        }
+        
+        async function loadBookings() {
+            const res = await fetch('/api/my-bookings/' + user.id);
+            const bookings = await res.json();
+            const container = document.getElementById('bookings');
+            
+            if (bookings.length === 0) {
+                container.innerHTML = '<p>У вас нет активных записей</p><a href="schedule.html" class="btn-small">Записаться</a>';
+            } else {
+                container.innerHTML = bookings.map(b => `
+                    <div class="booking-item">
+                        <strong>${b.title}</strong>
+                        <p>Преподаватель: ${b.teacher_name}</p>
+                        <p>${new Date(b.date).toLocaleString('ru-RU')}</p>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        loadSubscription();
+        loadBookings();
+    </script>
+</body>
+</html>

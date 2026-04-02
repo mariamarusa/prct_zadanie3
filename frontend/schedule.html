@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расписание - Студия йоги Ом</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo">Студия йоги Ом</div>
+        <div>
+            <a href="index.html">Главная</a>
+            <a href="schedule.html">Расписание</a>
+            <a href="profile.html" id="profileLink" style="display:none">Профиль</a>
+            <a href="teacher.html" id="teacherLink" style="display:none">Мои занятия</a>
+            <a href="admin.html" id="adminLink" style="display:none">Админ</a>
+            <a href="#" id="logoutBtn" style="display:none">Выход</a>
+            <a href="login.html" id="loginLink">Вход</a>
+        </div>
+    </nav>
+    
+    <div class="page-header">
+        <h1>Расписание занятий</h1>
+        <p>Выберите занятие</p>
+    </div>
+    
+    <div id="schedule" class="schedule-grid"></div>
+
+    <script src="js/main.js"></script>
+    <script>
+        let user = JSON.parse(localStorage.getItem('user') || 'null');
+        
+        async function loadSchedule() {
+            const res = await fetch('/api/schedule');
+            const classes = await res.json();
+            
+            const container = document.getElementById('schedule');
+            if (classes.length === 0) {
+                container.innerHTML = '<div class="empty">Нет доступных занятий</div>';
+                return;
+            }
+            
+            container.innerHTML = classes.map(c => {
+                const date = new Date(c.date);
+                const formattedDate = date.toLocaleString('ru-RU');
+                const isFull = c.booked_seats >= c.max_seats;
+                const canBook = user && user.role === 'client' && !isFull;
+                
+                return `
+                    <div class="class-card">
+                        <h3>${c.title}</h3>
+                        <p>Преподаватель: ${c.teacher_name}</p>
+                        <p>${formattedDate}</p>
+                        <p>Места: ${c.booked_seats}/${c.max_seats}</p>
+                        ${canBook ? 
+                            `<button onclick="bookClass(${c.id})" class="btn">Записаться</button>` : 
+                            (user && user.role === 'client' && isFull ? '<p class="full">Нет мест</p>' : '')}
+                        ${!user ? '<p class="full">Войдите для записи</p>' : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        async function bookClass(scheduleId) {
+            const res = await fetch('/api/book', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({user_id: user.id, schedule_id: scheduleId})
+            });
+            const data = await res.json();
+            
+            if (data.error) {
+                alert(data.error);
+            } else {
+                alert(data.message);
+                loadSchedule();
+            }
+        }
+        
+        loadSchedule();
+    </script>
+</body>
+</html>
